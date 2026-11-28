@@ -85,12 +85,16 @@ test(
   async () => {
     const server = await serve();
     const origin = `http://127.0.0.1:${server.address().port}`;
-    const browser = await chromium.launch(
-      process.env.PLAYWRIGHT_CHROMIUM
-        ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM }
-        : {},
-    );
+    // The browser is started inside the try: when it cannot start (no
+    // Chromium installed), the server must still be closed, or the test run
+    // never ends.
+    let browser;
     try {
+      browser = await chromium.launch(
+        process.env.PLAYWRIGHT_CHROMIUM
+          ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM }
+          : {},
+      );
       const page = await browser.newPage();
       const requests = [];
       page.on("request", (r) => requests.push(r.url()));
@@ -169,7 +173,7 @@ test(
       );
       assert.deepEqual(errors, []);
     } finally {
-      await browser.close();
+      await browser?.close();
       server.close();
     }
   },
