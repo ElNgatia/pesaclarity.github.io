@@ -42,6 +42,22 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: node tool/sync-sources.mjs --update
 
+      # The Chromium that the pinned playwright-core (package-lock.json)
+      # drives, for tests/analyse-page.test.mjs, as in check.yml.
+      - id: playwright
+        run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        id: browsers
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Chromium
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx --no-install playwright-core install --with-deps chromium
+      - name: Install Chromium's system libraries
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: npx --no-install playwright-core install-deps chromium
+
       # The copies must still build and pass the site's checks.
       - name: Build and test
         env:
